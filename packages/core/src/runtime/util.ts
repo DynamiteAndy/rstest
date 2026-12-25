@@ -1,20 +1,20 @@
 import { getAggregateErrors } from '../utils/isError';
 import { stringify } from '@vitest/utils/display';
-import type { SerializedError, Test, TestOptions } from '../types';
+import type { SerializedError, SuiteOptions, Test } from '../types';
 import { formatTitleValue } from './formatTitleValue';
 
 /**
  * Resolve the overloaded trailing arguments of `test` / `it` / `test.each` /
  * `test.for`, which accept two shapes:
  * - `(name, fn, timeout?)` — `arg2` is the test fn, `arg3` an optional numeric timeout.
- * - `(name, options, fn?)` — `arg2` is a `TestOptions` object, `arg3` the test fn.
+ * - `(name, options, fn?)` — `arg2` is an options object, `arg3` the test fn.
  *
  * In the function-first shape `arg3` is only accepted as a numeric timeout.
  */
 export const resolveTestArgs = <Fn extends (...args: any[]) => any>(
-  arg2?: Fn | TestOptions,
+  arg2?: Fn | SuiteOptions,
   arg3?: Fn | number,
-): { fn?: Fn; options: TestOptions } => {
+): { fn?: Fn; options: SuiteOptions } => {
   if (typeof arg2 === 'function') {
     if (arg3 !== undefined && typeof arg3 !== 'number') {
       throw new Error(

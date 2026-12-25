@@ -308,6 +308,16 @@ export function mergeWithCLIOptions(
     }
   }
 
+  if (options.sequence !== undefined) {
+    config.sequence ??= {};
+    if (options.sequence.shuffle !== undefined) {
+      config.sequence.shuffle = options.sequence.shuffle;
+    }
+    if (options.sequence.seed !== undefined) {
+      config.sequence.seed = options.sequence.seed;
+    }
+  }
+
   if (options.browser !== undefined) {
     config.browser ??= { provider: 'playwright' };
     // Handle --browser as shorthand for --browser.enabled

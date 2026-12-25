@@ -1,5 +1,6 @@
 import type {
   DotReporterOptions,
+  NormalizedProjectConfig,
   Reporter,
   TestResult,
   TestResultStatus,
@@ -31,6 +32,7 @@ const COLOR_BY_STATUS = {
 export class DotReporter implements Reporter {
   private readonly rootPath: string;
   private readonly options: DotReporterOptions;
+  private readonly projectConfigs: Map<string, NormalizedProjectConfig>;
   private readonly outputStream: NonNullable<
     DotReporterOptions['logger']
   >['outputStream'];
@@ -42,12 +44,15 @@ export class DotReporter implements Reporter {
   constructor({
     rootPath,
     options = {},
+    projectConfigs = new Map(),
   }: {
     rootPath: string;
     options: DotReporterOptions;
+    projectConfigs?: Map<string, NormalizedProjectConfig>;
   }) {
     this.rootPath = rootPath;
     this.options = options;
+    this.projectConfigs = projectConfigs;
     if (options.logger) {
       markReporterSkipsStreamFlush(this);
     }
@@ -116,6 +121,7 @@ export class DotReporter implements Reporter {
       summary,
       rootPath: this.rootPath,
       snapshotSummary,
+      projectConfigs: this.projectConfigs,
     });
   }
 

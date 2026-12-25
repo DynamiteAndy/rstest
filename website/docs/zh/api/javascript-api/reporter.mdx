@@ -276,6 +276,7 @@ interface TestResult {
 ```ts
 interface TestFileResult extends TestResult {
   loadDuration?: number;
+  seed?: number;
   results: TestResult[];
   summary: {
     total: number;
@@ -289,6 +290,8 @@ interface TestFileResult extends TestResult {
   coverage?: Record<string, FileCoverageData>; // 启用覆盖率时提供，来自 istanbul-lib-coverage。
 }
 ```
+
+`seed` <ApiMeta sup addedVersion="1.0.1" /> 是决定该文件测试顺序的 [`sequence.seed`](/config/test/sequence#sequenceseed)。文件内没有测试被打乱，或 worker 崩溃时，不包含该字段。
 
 #### 文件耗时 \{#file-timing}
 

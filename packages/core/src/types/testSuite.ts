@@ -172,7 +172,7 @@ export type TestSuite = RawTestSuiteInfo & {
   inConcurrentScope?: boolean;
   sequential?: boolean;
   /**
-   * Suite-level `TestOptions` passed to `describe(name, options, fn)`. Applied
+   * `SuiteOptions` passed to `describe(name, options, fn)`. Applied
    * as inheritable defaults to descendant suites and cases: an explicit child
    * value wins, and a nested `describe` carries inherited values to its own
    * descendants.
@@ -180,6 +180,7 @@ export type TestSuite = RawTestSuiteInfo & {
   timeout?: number;
   retry?: number;
   repeats?: number;
+  shuffle?: boolean;
   /** nested cases and suite could in a suite */
   tests: Test[];
   afterAllListeners?: AfterAllListener[];
@@ -293,6 +294,11 @@ type BaseTestFileResult<
    * and teardown. Absent when loading did not start or in browser mode.
    */
   loadDuration?: number;
+  /**
+   * Seed that ordered this file's tests. Absent when nothing in the file was
+   * shuffled, or when its worker crashed.
+   */
+  seed?: number;
   results: Result[];
   snapshotResult?: SnapshotResult;
   /** Best-effort: semantics may change independently of the stable reporter contract. */

@@ -219,6 +219,19 @@ describe('mergeWithCLIOptions', () => {
     });
   });
 
+  it('merges sequence options from CLI without replacing the other fields', () => {
+    expect(
+      mergeWithCLIOptions(
+        { sequence: { hooks: 'list', shuffle: true, seed: 1 } },
+        { sequence: { shuffle: false } },
+      ).sequence,
+    ).toEqual({ hooks: 'list', shuffle: false, seed: 1 });
+    expect(
+      mergeWithCLIOptions({}, { sequence: { shuffle: true, seed: 7 } })
+        .sequence,
+    ).toEqual({ shuffle: true, seed: 7 });
+  });
+
   it('ignores a `shard` field carried by the config file', () => {
     const config = mergeWithCLIOptions({ shard: { count: 2, index: 1 } }, {});
 

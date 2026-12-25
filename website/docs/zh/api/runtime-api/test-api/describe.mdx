@@ -3,6 +3,8 @@ title: Describe
 description: 使用 describe 定义测试套件，支持链式修饰符、套件级选项和参数化表格测试。
 ---
 
+import { ApiMeta } from '@components/ApiMeta';
+
 # Describe
 
 `describe` 用于将测试用例或嵌套套件组织为一个测试套件。
@@ -13,7 +15,7 @@ description: 使用 describe 定义测试套件，支持链式修饰符、套件
 
 ```ts
 (name: string | Function, fn?: () => void | Promise<void>, timeout?: number): void;
-(name: string | Function, options: TestOptions, fn?: () => void | Promise<void>): void;
+(name: string | Function, options: SuiteOptions, fn?: () => void | Promise<void>): void;
 ```
 
 定义一个测试套件，可包含多个测试用例或嵌套的 `describe`。如果 `fn` 是异步函数，Rstest 会在收集阶段等待它完成，再执行内部声明的测试。
@@ -52,14 +54,15 @@ describe(add, () => {
 });
 ```
 
-### TestOptions
+### SuiteOptions
 
-将 [`TestOptions`](/api/runtime-api/test-api/test#testoptions) 对象作为**第二个参数**（位于套件函数之前）传入，为子套件和测试用例设置可继承的默认值（`timeout`、`retry`、`repeats` 与 `meta`）。将数字作为**最后一个参数**传入等价于 `{ timeout: n }`。
+将 `SuiteOptions` 对象作为**第二个参数**（位于套件函数之前）传入，为子套件和测试用例设置可继承的默认值。支持 [`TestOptions`](/api/runtime-api/test-api/test#testoptions) 的字段（`timeout`、`retry`、`repeats` 与 `meta`）以及 `shuffle`。将数字作为**最后一个参数**传入等价于 `{ timeout: n }`。
 
 - 测试级别的选项始终优先于套件级别的值。
 - 嵌套的 `describe` 会继承父级选项，由最内层的值覆盖外层。
 - 若测试和外层套件均未设置 `timeout`，则回退到 [`test.testTimeout`](/config/test/test-timeout)。
 - `meta` 会从父套件向子套件或测试合并：子级顶层同名字段覆盖父级字段，继承值会为每个子级创建独立副本。详见[为套件添加 metadata](/guide/advanced/metadata#为套件添加-metadata)。
+- `shuffle` <ApiMeta sup addedVersion="1.0.1" /> 控制套件内的测试和子套件按随机顺序（`true`）还是声明顺序（`false`）执行，覆盖 [`sequence.shuffle`](/config/test/sequence#sequenceshuffle)。
 
 ```ts
 describe('parent', { retry: 2, timeout: 100 }, () => {
@@ -126,7 +129,7 @@ describe.todo('should implement this suite');
 ```ts
 type DescribeCall<Fn> = {
   (name: string | Function, fn?: Fn, timeout?: number): void;
-  (name: string | Function, options: TestOptions, fn?: Fn): void;
+  (name: string | Function, options: SuiteOptions, fn?: Fn): void;
 };
 
 // 对象行：整行作为单个参数传入
@@ -151,7 +154,7 @@ describe.each<T extends object>(
 ): DescribeCall<(param: T) => void | Promise<void>>;
 ```
 
-为 `cases` 或标签模板表格中的每一项生成一个 `describe` 块。第二个参数同样支持传入可选的 [`TestOptions`](#testoptions)，并作用于生成的每个套件。
+为 `cases` 或标签模板表格中的每一项生成一个 `describe` 块。第二个参数同样支持传入可选的 [`SuiteOptions`](#suiteoptions)，并作用于生成的每个套件。
 
 ```ts
 describe.each([
@@ -187,7 +190,7 @@ describe.each<{ a: number; b: number; expected: number }>`
 ```ts
 type DescribeCall<Fn> = {
   (name: string | Function, fn?: Fn, timeout?: number): void;
-  (name: string | Function, options: TestOptions, fn?: Fn): void;
+  (name: string | Function, options: SuiteOptions, fn?: Fn): void;
 };
 
 describe.for<T>(
@@ -199,7 +202,7 @@ describe.for<T extends object>(
 ): DescribeCall<(param: T) => void | Promise<void>>;
 ```
 
-`describe.each` 的替代方法，始终将每条用例整体作为单个 `param` 参数传入，不会展开数组行。第二个参数同样支持传入可选的 [`TestOptions`](#testoptions)。
+`describe.each` 的替代方法，始终将每条用例整体作为单个 `param` 参数传入，不会展开数组行。第二个参数同样支持传入可选的 [`SuiteOptions`](#suiteoptions)。
 
 ```ts
 describe.for([

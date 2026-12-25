@@ -102,6 +102,7 @@ exports[`mergeRstestConfig > should merge config correctly with default config 1
   "sequence": {
     "hooks": "stack",
     "setupFiles": "list",
+    "shuffle": false,
   },
   "setupFiles": [
     "./setup.ts",

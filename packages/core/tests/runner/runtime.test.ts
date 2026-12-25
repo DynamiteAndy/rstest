@@ -495,6 +495,34 @@ describe('RunnerRuntime', () => {
       });
     });
 
+    it('inherits shuffle in nested suites until one overrides it', async () => {
+      const instance = createApi();
+      const addChildren = () => {
+        runtimeAPI.it('case', () => {});
+        runtimeAPI.describe('inherits', () => {});
+        runtimeAPI.describe('overrides', { shuffle: false }, () => {});
+      };
+      runtimeAPI.describe('plain', { shuffle: true }, addChildren);
+      runtimeAPI.describe.each([1])('each', { shuffle: true }, addChildren);
+      runtimeAPI.describe.for([1])('for', { shuffle: true }, addChildren);
+      runtimeAPI.describe('unset', () => {});
+
+      const suites = (await instance.getTests()) as TestSuite[];
+      expect(suites.map((suite) => [suite.name, suite.shuffle])).toEqual([
+        ['plain', true],
+        ['each', true],
+        ['for', true],
+        ['unset', undefined],
+      ]);
+      for (const { tests } of suites.slice(0, 3)) {
+        expect(tests).toMatchObject([
+          { name: 'case' },
+          { name: 'inherits', shuffle: true },
+          { name: 'overrides', shuffle: false },
+        ]);
+      }
+    });
+
     it('isolates local metadata under a suite without metadata', async () => {
       const instance = createApi();
       const meta = { nested: { tags: ['initial'] } };

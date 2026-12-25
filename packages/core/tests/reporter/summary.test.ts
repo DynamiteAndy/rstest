@@ -1,12 +1,15 @@
 import { stripVTControlCharacters } from 'node:util';
 import { describe, expect, it, onTestFinished, rs } from '@rstest/core';
+import { DotReporter } from '../../src/reporter/dot';
 import { DefaultReporter } from '../../src/reporter/index';
 import { StatusRenderer } from '../../src/reporter/statusRenderer';
+import { getShuffleSeeds } from '../../src/reporter/summary';
 import { computeSummary } from '../../src/reporter/utils';
 import { emptyRunEndPayload, emptySnapshotSummary } from './helpers';
 import type {
   Duration,
   NormalizedConfig,
+  NormalizedProjectConfig,
   RstestTestState,
   TestFileResult,
   TestResult,
@@ -104,6 +107,53 @@ const spyOnConsole = () => {
 
   return { stdout, stderr };
 };
+
+describe('shuffle seed', () => {
+  const projectConfigs = new Map(
+    Object.entries({
+      shuffled: { sequence: { shuffle: true, seed: 5 } },
+      ordered: { sequence: { shuffle: false, seed: 6 } },
+      partial: {},
+    }),
+  ) as Map<string, NormalizedProjectConfig>;
+
+  it('collects the seeds of files and of shuffled projects once each', () => {
+    const { fileResult } = createFailureResults();
+    const results = [7, undefined, 7, 8].map((seed) => ({
+      ...fileResult,
+      seed,
+    }));
+
+    expect(getShuffleSeeds(results, new Map())).toEqual([7, 8]);
+    // A crashed file reports no seed, so the config has to supply it.
+    expect(getShuffleSeeds([fileResult], projectConfigs)).toEqual([5]);
+    expect(getShuffleSeeds([fileResult], new Map())).toEqual([]);
+  });
+
+  it.each([
+    { name: 'default', Reporter: DefaultReporter },
+    { name: 'dot', Reporter: DotReporter },
+  ])(
+    'prints the seed with the $name reporter when a run stops before any result',
+    async ({ Reporter }) => {
+      const { stdout } = spyOnConsole();
+      const reporter = new Reporter({
+        rootPath: '/test/root',
+        config: baseConfig,
+        options: {},
+        testState: createTestState([]),
+        projectConfigs,
+      });
+
+      await reporter.onTestRunEnd({
+        ...emptyRunEndPayload,
+        interruptedBy: 'SIGINT',
+      });
+
+      expect(stripVTControlCharacters(stdout.join('\n'))).toMatch(/Seed 5$/m);
+    },
+  );
+});
 
 describe('DefaultReporter summary streams', () => {
   it('flushes error output before printing the failed summary to stdout', async () => {

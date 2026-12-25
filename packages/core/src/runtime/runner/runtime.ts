@@ -15,6 +15,7 @@ import type {
   NormalizedFixtures,
   RunnerAPI,
   RuntimeConfig,
+  SuiteOptions,
   Test,
   TestAPI,
   TestAPIs,
@@ -23,7 +24,6 @@ import type {
   TaskMeta,
   TestEachFn,
   TestForFn,
-  TestOptions,
   TestRunMode,
   TestSuite,
 } from '../../types';
@@ -55,7 +55,7 @@ type DescribeName = Parameters<DescribeAPI>[0];
 type TestName = Parameters<TestAPI>[0];
 type TaskRegistrationFn<Name> = (
   name: Name,
-  arg2?: ((...args: any[]) => any) | TestOptions,
+  arg2?: ((...args: any[]) => any) | SuiteOptions,
   arg3?: ((...args: any[]) => any) | number,
 ) => void;
 
@@ -241,6 +241,7 @@ export class RunnerRuntime {
     timeout,
     retry,
     repeats,
+    shuffle,
     meta,
     location,
     stackTraceError,
@@ -254,6 +255,7 @@ export class RunnerRuntime {
     timeout?: number;
     retry?: number;
     repeats?: number;
+    shuffle?: boolean;
     meta?: TaskMeta;
     location?: Location;
     stackTraceError?: Error;
@@ -278,6 +280,7 @@ export class RunnerRuntime {
       timeout,
       retry,
       repeats,
+      shuffle,
       location,
     };
 
@@ -371,6 +374,9 @@ export class RunnerRuntime {
       test.timeout ??= current.timeout;
       test.retry ??= current.retry;
       test.repeats ??= current.repeats;
+      if (test.type === 'suite') {
+        test.shuffle ??= current.shuffle;
+      }
       test.meta = mergeTaskMeta(current.meta, test.meta);
 
       current.tests.push(test);
@@ -539,7 +545,7 @@ export class RunnerRuntime {
   }): TaskRegistrationFn<DescribeName> {
     const register: TaskRegistrationFn<DescribeName> = (name, arg2, arg3) => {
       const { fn, options: suiteOptions } = resolveTestArgs(arg2, arg3);
-      const { timeout, retry, repeats, meta } = suiteOptions;
+      const { timeout, retry, repeats, shuffle, meta } = suiteOptions;
       const argsByRow = resolveEachArgs(cases);
       const stackTraceError = captureOnlyStack(options.runMode, register);
       for (let i = 0; i < cases.length; i++) {
@@ -552,6 +558,7 @@ export class RunnerRuntime {
           timeout,
           retry,
           repeats,
+          shuffle,
           meta,
           ...options,
           each: true,
@@ -574,7 +581,7 @@ export class RunnerRuntime {
   }): TaskRegistrationFn<DescribeName> {
     const register: TaskRegistrationFn<DescribeName> = (name, arg2, arg3) => {
       const { fn, options: suiteOptions } = resolveTestArgs(arg2, arg3);
-      const { timeout, retry, repeats, meta } = suiteOptions;
+      const { timeout, retry, repeats, shuffle, meta } = suiteOptions;
       const stackTraceError = captureOnlyStack(options.runMode, register);
       for (let i = 0; i < cases.length; i++) {
         const param = cases[i]!;
@@ -585,6 +592,7 @@ export class RunnerRuntime {
           timeout,
           retry,
           repeats,
+          shuffle,
           meta,
           ...options,
           each: true,
@@ -849,7 +857,7 @@ const buildRuntimeAPI = (): CollectionAPI => {
   ): DescribeAPI => {
     const describeFn = ((name, arg2, arg3) => {
       const { fn, options: suiteOptions } = resolveTestArgs(arg2, arg3);
-      const { timeout, retry, repeats, meta } = suiteOptions;
+      const { timeout, retry, repeats, shuffle, meta } = suiteOptions;
       const rt = currentRuntime();
       rt.describe({
         name: normalizeName(name),
@@ -857,6 +865,7 @@ const buildRuntimeAPI = (): CollectionAPI => {
         timeout,
         retry,
         repeats,
+        shuffle,
         meta,
         ...options,
         location: options.location ?? rt.getLocation(),

@@ -52,6 +52,23 @@ import {
   type WatchTarget,
 } from './watch/watchSession';
 
+/** Projects without their own seed share one, so it replays the whole run. */
+const resolveShuffleSeed = ({ normalizedConfig, projects }: Rstest): void => {
+  const runSeed =
+    normalizedConfig.sequence.seed ?? Math.floor(Math.random() * 2 ** 31);
+  for (const { sequence } of [
+    normalizedConfig,
+    ...projects.map((project) => project.normalizedConfig),
+  ]) {
+    sequence.seed ??= runSeed;
+    if (!Number.isFinite(sequence.seed)) {
+      throw new Error(
+        `\`sequence.seed\` must be a finite number. Received: ${sequence.seed}.`,
+      );
+    }
+  }
+};
+
 export async function runTests(context: Rstest): Promise<void> {
   const traceController = createTraceController({
     enabled: context.trace,
@@ -99,6 +116,7 @@ async function executeTests(
   // 4. Watch: both executors signal through `onInvalidate` and every signal is
   //    one queued cycle + finalize, so node rebuilds, browser rebuilds, and CLI
   //    shortcuts all run through the same loop.
+  resolveShuffleSeed(context);
   cleanCoverageReports(context.normalizedConfig.coverage);
 
   if (context.relatedRerunReason === 'forceRerunTrigger') {

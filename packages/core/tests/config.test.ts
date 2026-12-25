@@ -66,10 +66,12 @@ describe('mergeRstestConfig', () => {
       expect(withDefaultConfig({}).sequence).toEqual({
         hooks: 'stack',
         setupFiles: 'list',
+        shuffle: false,
       });
       expect(withDefaultConfig({ sequence: {} }).sequence).toEqual({
         hooks: 'stack',
         setupFiles: 'list',
+        shuffle: false,
       });
       expect(
         withDefaultConfig(
@@ -78,7 +80,7 @@ describe('mergeRstestConfig', () => {
             { sequence: { hooks } },
           ),
         ).sequence,
-      ).toEqual({ hooks, setupFiles: 'list' });
+      ).toEqual({ hooks, setupFiles: 'list', shuffle: false });
     },
   );
 
@@ -92,7 +94,7 @@ describe('mergeRstestConfig', () => {
             { sequence: { setupFiles } },
           ),
         ).sequence,
-      ).toEqual({ hooks: 'list', setupFiles });
+      ).toEqual({ hooks: 'list', setupFiles, shuffle: false });
     },
   );
 

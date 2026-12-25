@@ -168,6 +168,7 @@ export type {
   CoverageMapData,
   SerializedError,
   SuiteContext,
+  SuiteOptions,
   TestResultStatus,
   TestRunStatus,
   TestRunStartPayload,

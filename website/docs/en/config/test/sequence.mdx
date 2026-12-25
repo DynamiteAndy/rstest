@@ -1,13 +1,15 @@
 ---
-description: Configure the execution order of lifecycle hooks and setup files.
+description: Configure the execution order of lifecycle hooks, setup files, and tests.
 ---
+
+import { ApiMeta } from '@components/ApiMeta';
 
 # sequence
 
-- **Type:** `{ hooks?: 'stack' | 'list' | 'parallel'; setupFiles?: 'list' | 'parallel' }`
-- **Default:** `{ hooks: 'stack', setupFiles: 'list' }`
+- **Type:** `{ hooks?: 'stack' | 'list' | 'parallel'; setupFiles?: 'list' | 'parallel'; shuffle?: boolean; seed?: number }`
+- **Default:** `{ hooks: 'stack', setupFiles: 'list', shuffle: false }`
 
-Configure the execution order of Rstest lifecycle hooks and setup files.
+Configure the execution order of Rstest lifecycle hooks, setup files, and tests.
 
 ## sequence.hooks
 
@@ -64,3 +66,61 @@ export default defineConfig({
   },
 });
 ```
+
+## sequence.shuffle
+
+<ApiMeta addedVersion="1.0.1" />
+
+- **Type:** `boolean`
+- **Default:** `false`
+- **CLI:** `--sequence.shuffle`, `--no-sequence.shuffle`
+
+Runs the tests and suites within each file in a random order, in Node Mode and Browser Mode. Use it to find tests that pass only because of a test that ran before them, such as one that reads data another test left behind.
+
+```bash
+npx rstest run --sequence.shuffle
+```
+
+Adjacent [concurrent](/api/runtime-api/test-api/test#testconcurrent) tests move as one group and still run together. The order of the test files doesn't change.
+
+Give tests that use [`toMatchSnapshot()`](/guide/basic/snapshot) unique names. Snapshots of tests with the same full name are numbered in the order they run, so shuffling can swap them and make the tests fail.
+
+To keep one suite in its declared order, or to shuffle only that suite, set `shuffle` in its [`describe` options](/api/runtime-api/test-api/describe#suiteoptions). Nested suites inherit the value and can override it:
+
+```ts
+describe('checkout', { shuffle: false }, () => {
+  test('adds an item', () => {
+    // ...
+  });
+  test('pays for the item', () => {
+    // ...
+  });
+});
+```
+
+## sequence.seed
+
+<ApiMeta addedVersion="1.0.1" />
+
+- **Type:** `number`
+- **Default:** a random number for each run
+- **CLI:** `--sequence.seed <seed>`
+
+Makes the random order repeatable: the same seed gives the same order. When a run shuffles tests, its summary prints the seed:
+
+```bash
+ Test Files 1 failed
+      Tests 1 failed | 2 passed (3)
+       Seed 1688983081
+   Duration 125ms (build 95ms, tests 30ms)
+```
+
+To repeat that order, add the seed to the same command:
+
+```bash
+npx rstest run --sequence.shuffle --sequence.seed=1688983081
+```
+
+If you narrow the run down with file filters, `-t`, or `.only`, the remaining tests keep their order. Adding or removing a test changes the order of the suite it belongs to.
+
+In watch mode, reruns keep the seed of the first run. [Projects](/config/test/projects) that don't set a seed use the one in the root config, or else share the run's random seed.

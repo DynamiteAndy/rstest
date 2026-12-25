@@ -365,6 +365,8 @@ export default defineConfig({
 
 如果单次 CLI 运行在结果汇总前被信号中断，Rstest 会在标题下方显示 `Test run interrupted (<signal>).`，并在 `## Summary` 的 `interruptedBy` 字段中记录信号名称。
 
+[打乱测试顺序](/config/test/sequence#sequenceshuffle)时，`## Summary` 的 `shuffleSeeds` 字段会列出本次运行的种子。
+
 全量运行且全部通过时，`## Failures` 会省略用例列表以保持精简；存在失败时，每条失败记录包含 `repro` 命令、JSON `details`（包含 `attachments`，例如 Browser Mode 失败截图）和 `diff`。存在附件的 flaky 用例也会在 `## Flaky Tests` 中列出附件路径：
 
 ````md

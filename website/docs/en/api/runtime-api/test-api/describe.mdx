@@ -3,6 +3,8 @@ title: Describe
 description: Define test suites with describe, chainable modifiers, suite options, and parameterized tables.
 ---
 
+import { ApiMeta } from '@components/ApiMeta';
+
 # Describe
 
 `describe` groups tests and nested suites into a test suite.
@@ -13,7 +15,7 @@ description: Define test suites with describe, chainable modifiers, suite option
 
 ```ts
 (name: string | Function, fn?: () => void | Promise<void>, timeout?: number): void;
-(name: string | Function, options: TestOptions, fn?: () => void | Promise<void>): void;
+(name: string | Function, options: SuiteOptions, fn?: () => void | Promise<void>): void;
 ```
 
 Defines a test suite containing test cases or nested `describe` blocks. If `fn` is async, Rstest awaits it during test collection before running the tests declared inside.
@@ -52,14 +54,15 @@ describe(add, () => {
 });
 ```
 
-### TestOptions
+### SuiteOptions
 
-Pass a [`TestOptions`](/api/runtime-api/test-api/test#testoptions) object as the **second argument** (before the suite callback) to set inheritable defaults (`timeout`, `retry`, `repeats`, and `meta`) for descendant suites and tests. Passing a number as the **last argument** sets `{ timeout: n }`.
+Pass a `SuiteOptions` object as the **second argument** (before the suite callback) to set inheritable defaults for descendant suites and tests. It accepts the [`TestOptions`](/api/runtime-api/test-api/test#testoptions) fields (`timeout`, `retry`, `repeats`, and `meta`) and `shuffle`. Passing a number as the **last argument** sets `{ timeout: n }`.
 
 - A test-level option always overrides the suite-level value.
 - Nested `describe` blocks inherit parent options; the nearest enclosing value wins.
 - If no `timeout` is set on a test or enclosing suite, Rstest falls back to [`test.testTimeout`](/config/test/test-timeout).
 - `meta` merges from parent suite to child suite or test: child top-level keys override parent keys, and inherited values are copied per descendant. See [Add metadata to a suite](/guide/advanced/metadata#add-metadata-to-a-suite).
+- `shuffle` <ApiMeta sup addedVersion="1.0.1" /> runs the suite's tests and nested suites in a random order (`true`) or in their declared order (`false`). It overrides [`sequence.shuffle`](/config/test/sequence#sequenceshuffle).
 
 ```ts
 describe('parent', { retry: 2, timeout: 100 }, () => {
@@ -126,7 +129,7 @@ describe.todo('should implement this suite');
 ```ts
 type DescribeCall<Fn> = {
   (name: string | Function, fn?: Fn, timeout?: number): void;
-  (name: string | Function, options: TestOptions, fn?: Fn): void;
+  (name: string | Function, options: SuiteOptions, fn?: Fn): void;
 };
 
 // Object rows: each row is passed as a single argument
@@ -151,7 +154,7 @@ describe.each<T extends object>(
 ): DescribeCall<(param: T) => void | Promise<void>>;
 ```
 
-Creates a `describe` block for each entry in `cases` or in a tagged template table. Accepts the same optional [`TestOptions`](#testoptions) second argument and applies it to every generated suite.
+Creates a `describe` block for each entry in `cases` or in a tagged template table. Accepts the same optional [`SuiteOptions`](#suiteoptions) second argument and applies it to every generated suite.
 
 ```ts
 describe.each([
@@ -187,7 +190,7 @@ describe.each<{ a: number; b: number; expected: number }>`
 ```ts
 type DescribeCall<Fn> = {
   (name: string | Function, fn?: Fn, timeout?: number): void;
-  (name: string | Function, options: TestOptions, fn?: Fn): void;
+  (name: string | Function, options: SuiteOptions, fn?: Fn): void;
 };
 
 describe.for<T>(
@@ -199,7 +202,7 @@ describe.for<T extends object>(
 ): DescribeCall<(param: T) => void | Promise<void>>;
 ```
 
-Alternative to `describe.each` that always passes each case as a single `param` argument without spreading array rows. Accepts the same optional [`TestOptions`](#testoptions) second argument.
+Alternative to `describe.each` that always passes each case as a single `param` argument without spreading array rows. Accepts the same optional [`SuiteOptions`](#suiteoptions) second argument.
 
 ```ts
 describe.for([

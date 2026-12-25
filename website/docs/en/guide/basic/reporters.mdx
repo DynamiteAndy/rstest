@@ -365,6 +365,8 @@ Each report starts with YAML frontmatter and `# Rstest Test Execution Report`, f
 
 If a signal interrupts a one-shot CLI run before results are finalized, Rstest prints `Test run interrupted (<signal>).` below the title and includes the signal name in the `interruptedBy` field of `## Summary`.
 
+When a run [shuffles tests](/config/test/sequence#sequenceshuffle), `## Summary` lists its seeds in the `shuffleSeeds` field.
+
 When all tests pass on a full run, `## Failures` omits test lists for brevity; when tests fail, each failure includes a `repro` command, JSON `details` (including any `attachments`, such as Browser Mode failure screenshots), and `diff`. Flaky entries under `## Flaky Tests` also list attachment paths when present:
 
 ````md

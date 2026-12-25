@@ -197,6 +197,7 @@ export class DefaultReporter implements Reporter {
       summary,
       rootPath: this.rootPath,
       snapshotSummary,
+      projectConfigs: this.projectConfigs,
     });
   }
 }

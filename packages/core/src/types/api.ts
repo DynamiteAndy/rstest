@@ -80,6 +80,18 @@ export interface TestOptions {
 }
 
 /**
+ * Options accepted as the second argument of `describe` / `describe.each` /
+ * `describe.for`.
+ */
+export interface SuiteOptions extends TestOptions {
+  /**
+   * Run the tests and suites in this suite in a random order. Nested suites
+   * inherit it. Overrides `sequence.shuffle`.
+   */
+  shuffle?: boolean;
+}
+
+/**
  * The two accepted call shapes shared by `test` / `it` and the functions returned
  * by `test.each` / `test.for`:
  * - `(name, fn, timeout?)` — test function second, with an optional numeric timeout
@@ -99,7 +111,7 @@ type TestFn<ExtraContext = object> = TestCall<TestCallbackFn<ExtraContext>>;
 
 // Without an explicit row type on the tag, infer it from the callback instead.
 // The template itself provides no type information about the column names.
-type TemplateCall<Args extends unknown[] = []> = {
+type TemplateCall<Args extends unknown[] = [], Options = TestOptions> = {
   <T extends object = Record<string, unknown>>(
     description: string | RuntimeFunction,
     fn?: (param: T, ...args: Args) => MaybePromise<void>,
@@ -107,7 +119,7 @@ type TemplateCall<Args extends unknown[] = []> = {
   ): void;
   <T extends object = Record<string, unknown>>(
     description: string | RuntimeFunction,
-    options: TestOptions,
+    options: Options,
     fn?: (param: T, ...args: Args) => MaybePromise<void>,
   ): void;
 };
@@ -152,17 +164,20 @@ export interface TestForFn<ExtraContext = object> {
  * The two accepted call shapes for `describe` and the functions returned by
  * `describe.each` / `describe.for`, mirroring `TestCall`:
  * - `(name, fn, timeout?)` — suite function second, optional numeric timeout last.
- * - `(name, options, fn?)` — `TestOptions` object as the second argument.
+ * - `(name, options, fn?)` — `SuiteOptions` object as the second argument.
  *
  * Suite-level options propagate to descendant cases as inheritable defaults.
  */
 type DescribeCall<Fn> = {
   (description: string | RuntimeFunction, fn?: Fn, timeout?: number): void;
-  (description: string | RuntimeFunction, options: TestOptions, fn?: Fn): void;
+  (description: string | RuntimeFunction, options: SuiteOptions, fn?: Fn): void;
 };
 
 export type DescribeEachFn = {
-  (strings: TemplateStringsArray, ...expressions: unknown[]): TemplateCall;
+  (
+    strings: TemplateStringsArray,
+    ...expressions: unknown[]
+  ): TemplateCall<[], SuiteOptions>;
   <T extends Record<string, unknown>>(
     cases: readonly T[],
   ): DescribeCall<(param: T) => MaybePromise<void>>;
@@ -180,7 +195,10 @@ export type DescribeEachFn = {
 };
 
 export type DescribeForFn = {
-  (strings: TemplateStringsArray, ...expressions: unknown[]): TemplateCall;
+  (
+    strings: TemplateStringsArray,
+    ...expressions: unknown[]
+  ): TemplateCall<[], SuiteOptions>;
   <T>(cases: readonly T[]): DescribeCall<(param: T) => MaybePromise<void>>;
   <T extends object>(
     strings: TemplateStringsArray,

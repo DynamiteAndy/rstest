@@ -1,13 +1,15 @@
 ---
-description: 配置生命周期 Hook 和 setup 文件的执行顺序。
+description: 配置生命周期 Hook、setup 文件和测试的执行顺序。
 ---
+
+import { ApiMeta } from '@components/ApiMeta';
 
 # sequence
 
-- **类型：** `{ hooks?: 'stack' | 'list' | 'parallel'; setupFiles?: 'list' | 'parallel' }`
-- **默认值：** `{ hooks: 'stack', setupFiles: 'list' }`
+- **类型：** `{ hooks?: 'stack' | 'list' | 'parallel'; setupFiles?: 'list' | 'parallel'; shuffle?: boolean; seed?: number }`
+- **默认值：** `{ hooks: 'stack', setupFiles: 'list', shuffle: false }`
 
-配置 Rstest 生命周期 Hook 和 setup 文件的执行顺序。
+配置 Rstest 生命周期 Hook、setup 文件和测试的执行顺序。
 
 ## sequence.hooks
 
@@ -64,3 +66,61 @@ export default defineConfig({
   },
 });
 ```
+
+## sequence.shuffle
+
+<ApiMeta addedVersion="1.0.1" />
+
+- **类型：** `boolean`
+- **默认值：** `false`
+- **CLI：** `--sequence.shuffle`、`--no-sequence.shuffle`
+
+在 Node Mode 和 Browser Mode 下，以随机顺序执行每个文件内的测试和 suite。可用于发现依赖前面的测试才能通过的测试，例如读取了其他测试遗留数据的测试。
+
+```bash
+npx rstest run --sequence.shuffle
+```
+
+相邻的[并发](/api/runtime-api/test-api/test#testconcurrent)测试作为一组整体移动，仍会一起执行。测试文件之间的顺序不变。
+
+使用 [`toMatchSnapshot()`](/guide/basic/snapshot) 的测试应使用不同的名称。完整名称相同的测试，其快照按执行顺序编号，打乱后可能互换，导致测试失败。
+
+如需让某个 suite 保持声明顺序，或只打乱该 suite，可以在它的 [`describe` 选项](/api/runtime-api/test-api/describe#suiteoptions)中设置 `shuffle`。嵌套的 suite 会继承该值，也可以覆盖它：
+
+```ts
+describe('checkout', { shuffle: false }, () => {
+  test('adds an item', () => {
+    // ...
+  });
+  test('pays for the item', () => {
+    // ...
+  });
+});
+```
+
+## sequence.seed
+
+<ApiMeta addedVersion="1.0.1" />
+
+- **类型：** `number`
+- **默认值：** 每次运行生成一个随机数
+- **CLI：** `--sequence.seed <seed>`
+
+让随机顺序可以重现：相同的种子得到相同的顺序。测试被打乱时，运行汇总会输出种子：
+
+```bash
+ Test Files 1 failed
+      Tests 1 failed | 2 passed (3)
+       Seed 1688983081
+   Duration 125ms (build 95ms, tests 30ms)
+```
+
+如需重现该顺序，在相同的命令中加上这个种子：
+
+```bash
+npx rstest run --sequence.shuffle --sequence.seed=1688983081
+```
+
+使用文件过滤、`-t` 或 `.only` 缩小运行范围时，剩余测试的先后顺序不变。增加或删除测试会改变其所在 suite 的顺序。
+
+在 watch 模式下，重新运行会沿用首次运行的种子。未设置种子的 [project](/config/test/projects) 使用根配置中的种子；根配置也未设置时，共用本次运行的随机种子。

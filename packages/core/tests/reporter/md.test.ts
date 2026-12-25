@@ -476,6 +476,25 @@ const parseSummary = (report: string) => {
   return JSON.parse(summaryJson);
 };
 
+describe('MdReporter shuffle seeds', () => {
+  it('lists the seeds in the summary only when tests were shuffled', async () => {
+    const test = createFailedTest(PATH_A, 'fails in a');
+    const file = createFailedFile(PATH_A, [test]);
+
+    const shuffled = await setupMdReporter().runEnd({
+      results: [{ ...file, seed: 7 }],
+      testResults: [test],
+    });
+    expect(shuffled).toMatch(/"shuffleSeeds": \[\s+7\s+\]/);
+
+    const ordered = await setupMdReporter().runEnd({
+      results: [file],
+      testResults: [test],
+    });
+    expect(ordered).not.toContain('shuffleSeeds');
+  });
+});
+
 describe('MdReporter interrupted runs', () => {
   it('reports interruptedBy and keeps console logs for in-flight partial failures', async () => {
     const { log, runEnd } = setupMdReporter();

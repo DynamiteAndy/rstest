@@ -102,4 +102,35 @@ describe('CLI shortcuts', () => {
 
     cli.exec.kill();
   });
+
+  it('keeps the shuffle seed for reruns', async () => {
+    const fixturesTargetPath = `${__dirname}/fixtures-test-shortcuts-shuffle`;
+    await prepareFixtures({
+      fixturesPath: `${__dirname}/fixtures-shortcuts`,
+      fixturesTargetPath,
+    });
+
+    const { cli } = await runRstestCli({
+      command: 'rstest',
+      args: ['watch', '--sequence.shuffle'],
+      options: {
+        nodeOptions: {
+          env: {
+            CI: undefined,
+          },
+          cwd: fixturesTargetPath,
+        },
+      },
+    });
+
+    await cli.waitForStdout('press h to show help');
+    const [seedLine] = cli.stdout.match(/Seed \d+/)!;
+
+    cli.resetStd();
+    cli.exec.process!.stdin!.write('a');
+    await cli.waitForStdout('Duration');
+    expect(cli.stdout).toContain(seedLine);
+
+    cli.exec.kill();
+  });
 });

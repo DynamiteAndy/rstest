@@ -46,6 +46,7 @@ import {
 import type { FixtureResolver } from './fixtures';
 import { HookRunner, type ParentHooks } from './hooks';
 import { cloneTaskMeta } from './metadata';
+import { shuffleTests } from './shuffle';
 import {
   getTestStatus,
   getWrappedTimeout,
@@ -715,6 +716,22 @@ export class TestRunner {
       return results;
     };
 
+    let shuffleSeed: number | undefined;
+    const runShuffledTests = async (
+      tests: Test[],
+      parentHooks: ParentHooks,
+    ): Promise<RawTestResult[]> => {
+      // Always set by now: `executeTests` resolves it before any file runs.
+      shuffleSeed = sequence.seed!;
+      const results: RawTestResult[] = [];
+      // One call per group, or concurrent groups that end up side by side
+      // would run as one batch.
+      for (const group of shuffleTests(tests, shuffleSeed)) {
+        results.push(...(await runTests(group, parentHooks)));
+      }
+      return results;
+    };
+
     const runTest = (
       test: Test,
       parentHooks: ParentHooks,
@@ -853,7 +870,9 @@ export class TestRunner {
               afterEachListeners.reverse();
             }
 
-            const results = await runTests(test.tests, {
+            const runChildren =
+              (test.shuffle ?? sequence.shuffle) ? runShuffledTests : runTests;
+            const results = await runChildren(test.tests, {
               beforeEachListeners: [
                 ...parentHooks.beforeEachListeners,
                 test.beforeEachListeners || [],
@@ -1048,7 +1067,8 @@ export class TestRunner {
       };
     }
 
-    await runTests(tests, {
+    const runTopLevel = sequence?.shuffle ? runShuffledTests : runTests;
+    await runTopLevel(tests, {
       beforeEachListeners: [],
       afterEachListeners: [],
     });
@@ -1087,6 +1107,7 @@ export class TestRunner {
         errors,
         duration: Math.round(monotonicNow() - start),
         meta: fileMeta,
+        seed: shuffleSeed,
       };
     } finally {
       this.taskContext.setFallback(undefined);

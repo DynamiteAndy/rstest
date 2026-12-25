@@ -121,6 +121,25 @@ describe('programmatic createRstest', () => {
     expect(cli.stdout).toContain('Test Files 2 passed');
   });
 
+  it('shares one random shuffle seed between the projects of a run', async ({
+    onTestFinished,
+  }) => {
+    const { cli } = await runRstestCli({
+      command: 'node',
+      args: ['run-multi-project.mjs'],
+      onTestFinished,
+      options: { nodeOptions: { cwd: fixturesDir } },
+    });
+
+    await cli.exec;
+    const [first, second, fixed] = parsePayload(cli.stdout).shuffleSeeds;
+
+    expect(first).toEqual([expect.any(Number), first[0]]);
+    expect(second).toEqual([expect.any(Number), second[0]]);
+    expect(second[0]).not.toBe(first[0]);
+    expect(fixed).toEqual([7, 7]);
+  });
+
   it('returns metadata from test context and suite hooks', async ({
     onTestFinished,
   }) => {

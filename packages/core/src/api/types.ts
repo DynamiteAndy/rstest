@@ -117,6 +117,8 @@ export interface RunOptions {
   repeats?: RstestConfig['repeats'];
   maxConcurrency?: RstestConfig['maxConcurrency'];
   slowTestThreshold?: RstestConfig['slowTestThreshold'];
+  // test order
+  sequence?: Pick<NonNullable<RstestConfig['sequence']>, 'shuffle' | 'seed'>;
   // mock lifecycle
   clearMocks?: RstestConfig['clearMocks'];
   resetMocks?: RstestConfig['resetMocks'];

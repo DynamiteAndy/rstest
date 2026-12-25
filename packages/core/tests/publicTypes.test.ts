@@ -426,6 +426,21 @@ describe('public types and built-in reporter options', () => {
     expect(dts).not.toContain('/*elided*/');
   });
 
+  it('accepts the shuffle option on suites only', async () => {
+    await emitDeclarations(`
+      import { describe, test, type SuiteOptions } from '@rstest/core';
+
+      const options: SuiteOptions = { shuffle: true };
+      describe('suite', options, () => {});
+      describe.each([1])('each', options, () => {});
+      describe.each\`value\\n\${1}\`('each template', options, () => {});
+      describe.for([1])('for', options, () => {});
+      describe.for\`value\\n\${1}\`('for template', options, () => {});
+      // @ts-expect-error Only a suite has tests to shuffle.
+      test('case', { shuffle: true }, () => {});
+    `);
+  });
+
   it.for(moduleResolutions)(
     'infers object rows for tagged templates under $moduleResolution',
     async ({ moduleResolution }) => {

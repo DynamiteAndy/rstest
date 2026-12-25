@@ -652,8 +652,8 @@ export interface RstestConfig {
   hookTimeout?: number;
 
   /**
-   * Control hook and setup file execution order.
-   * @default { hooks: 'stack', setupFiles: 'list' }
+   * Control hook, setup file, and test execution order.
+   * @default { hooks: 'stack', setupFiles: 'list', shuffle: false }
    */
   sequence?: {
     /**
@@ -668,6 +668,17 @@ export interface RstestConfig {
      * @default 'list'
      */
     setupFiles?: 'list' | 'parallel';
+    /**
+     * Run the tests and suites within each file in a random order.
+     * `describe(name, { shuffle }, fn)` overrides it for one suite.
+     * @default false
+     */
+    shuffle?: boolean;
+    /**
+     * Seed for the random order. The same seed gives the same order.
+     * @default a random number, shared by the whole run
+     */
+    seed?: number;
   };
 
   /**
@@ -862,6 +873,8 @@ type OptionalKeys =
   | 'resolveSnapshotPath'
   | 'extends';
 
+type SequenceConfig = NonNullable<RstestConfig['sequence']>;
+
 type OptionalBrowserKeys =
   'instances' | 'port' | 'viewport' | 'expect' | 'commands';
 
@@ -899,7 +912,9 @@ export type NormalizedConfig = Required<
   >
 > &
   Partial<Pick<RstestConfig, OptionalKeys>> & {
-    sequence: Required<NonNullable<RstestConfig['sequence']>>;
+    /** `seed` stays unset until a run starts and picks one. */
+    sequence: Required<Omit<SequenceConfig, 'seed'>> &
+      Pick<SequenceConfig, 'seed'>;
     shard?: ShardConfig;
     pool: RstestPoolOptions;
     testEnvironment: EnvironmentWithOptions;

@@ -167,6 +167,15 @@ const runtimeOptionDefinitions: OptionDefinition[] = [
     'Split tests into several shards. This is useful for running tests in parallel on multiple machines.',
   ],
   ['--maxConcurrency <value>', 'Maximum number of concurrent tests'],
+  ['--sequence.*', 'Internal parser helper for sequence.* options'],
+  [
+    '--sequence.shuffle',
+    'Run the tests and suites within each file in a random order',
+  ],
+  [
+    '--sequence.seed <seed>',
+    'Seed for the random order, to repeat the order of an earlier run',
+  ],
   [
     '--clearMocks',
     'Automatically clear mock calls, instances, contexts and results before every test',
@@ -552,6 +561,7 @@ const allowedWildcardOptions = {
   source: new Set(['tsconfigPath']),
   dev: new Set(['writeToDisk']),
   output: new Set(['emitAssets', 'cleanDistPath', 'module']),
+  sequence: new Set(['shuffle', 'seed']),
 };
 
 const allowedNestedWildcardOptions = {
@@ -811,7 +821,12 @@ export function createCli(): CAC {
   cli.option('--color', 'Force color output (use --no-color to disable)');
 
   // Internal parser-helper wildcards, hidden from every command's help.
-  const hiddenHelpPrefixes = ['--source.*', '--dev.*', '--output.*'];
+  const hiddenHelpPrefixes = [
+    '--source.*',
+    '--dev.*',
+    '--output.*',
+    '--sequence.*',
+  ];
   cli.help((sections) => {
     switch (cli.matchedCommand?.name) {
       case 'init':

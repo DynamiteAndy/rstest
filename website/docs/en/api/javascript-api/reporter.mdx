@@ -276,6 +276,7 @@ Passed to `onTestFileResult` and included in `onTestRunEnd`. Extends `TestResult
 ```ts
 interface TestFileResult extends TestResult {
   loadDuration?: number;
+  seed?: number;
   results: TestResult[];
   summary: {
     total: number;
@@ -289,6 +290,8 @@ interface TestFileResult extends TestResult {
   coverage?: Record<string, FileCoverageData>; // From istanbul-lib-coverage when coverage is enabled.
 }
 ```
+
+`seed` <ApiMeta sup addedVersion="1.0.1" /> is the [`sequence.seed`](/config/test/sequence#sequenceseed) that ordered the file's tests. It is absent when nothing in the file was shuffled, or when its worker crashed.
 
 #### File timing
 

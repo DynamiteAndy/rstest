@@ -32,7 +32,7 @@ export default defineConfig({
 Rstest 按以下优先级（从高到低）确定测试超时时间：
 
 1. 单个测试通过 [`TestOptions.timeout`](/api/runtime-api/test-api/test#testoptions) 或 `test` 末尾参数传入的 `timeout`
-2. 外层 `describe` 套件通过 [`TestOptions.timeout`](/api/runtime-api/test-api/describe#testoptions) 设置的超时时间（就近优先）
+2. 外层 `describe` 套件通过 [`SuiteOptions.timeout`](/api/runtime-api/test-api/describe#suiteoptions) 设置的超时时间（就近优先）
 3. 测试文件中通过 [`rs.setConfig({ testTimeout })`](/api/runtime-api/rstest/utilities#rssetconfig) 设置的超时时间
 4. CLI 的 `--testTimeout` 选项或 `run({ testTimeout })`
 5. 配置文件中的 `testTimeout` 选项

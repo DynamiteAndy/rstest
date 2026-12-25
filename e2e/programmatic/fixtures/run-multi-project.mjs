@@ -15,6 +15,14 @@ const rstest = await createRstest({
   },
 });
 const result = await rstest.run();
+const shuffleSeeds = [];
+for (const seed of [undefined, undefined, 7]) {
+  const { results } = await rstest.run({
+    reporters: [],
+    sequence: { shuffle: true, seed },
+  });
+  shuffleSeeds.push(results.map((file) => file.seed));
+}
 
 console.log(
   `__RSTEST_API_RESULT__${JSON.stringify({
@@ -24,5 +32,6 @@ console.log(
       project,
       testPath: testPath.split('/').pop(),
     })),
+    shuffleSeeds,
   })}__END__`,
 );

@@ -66,6 +66,21 @@ describe('browser mode - basic', () => {
     },
   );
 
+  it('shuffles tests in the same order as Node', async () => {
+    const { cli, expectExecSuccess } = await runBrowserCli('basic', {
+      args: [
+        '--include',
+        '../../../test-api/fixtures/shuffle.test.ts',
+        '--sequence.shuffle',
+        '--sequence.seed=7',
+      ],
+    });
+
+    await expectExecSuccess();
+    expect(cli.stdout).toContain('SHUFFLE_ORDER:4cdegfjihklmnoab123stSTpqPQr5');
+    expect(cli.stdout).toMatch(/Seed 7$/m);
+  });
+
   it.each(['fixture-error', 'fixture-timeout'])(
     'preserves sibling hooks after parallel %s',
     async (failure) => {

@@ -32,7 +32,7 @@ export default defineConfig({
 Rstest resolves a test's timeout in the following order (highest to lowest):
 
 1. Per-test `timeout` via [`TestOptions.timeout`](/api/runtime-api/test-api/test#testoptions) or the trailing timeout argument on `test`
-2. Enclosing `describe` suite's [`TestOptions.timeout`](/api/runtime-api/test-api/describe#testoptions) (nearest enclosing suite wins)
+2. Enclosing `describe` suite's [`SuiteOptions.timeout`](/api/runtime-api/test-api/describe#suiteoptions) (nearest enclosing suite wins)
 3. File-level timeout set via [`rs.setConfig({ testTimeout })`](/api/runtime-api/rstest/utilities#rssetconfig)
 4. `--testTimeout` CLI option or `run({ testTimeout })`
 5. `testTimeout` in the configuration file

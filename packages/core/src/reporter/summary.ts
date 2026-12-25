@@ -17,6 +17,7 @@ import type { SnapshotSummary } from '@vitest/snapshot';
 import type {
   Duration,
   GetSourcemap,
+  NormalizedProjectConfig,
   SerializedError,
   TestFileResult,
   TestFileSummary,
@@ -150,6 +151,21 @@ export const summaryLabel = (label: string): string =>
 export const formatInterruptedRun = (signal: NodeJS.Signals): string =>
   `Test run interrupted (${signal}).`;
 
+/**
+ * The seeds that ordered this run's tests. The projects' own seeds count too,
+ * because a file that crashed or was interrupted reports none.
+ */
+export const getShuffleSeeds = (
+  results: TestFileResult[],
+  projectConfigs: Map<string, NormalizedProjectConfig>,
+): number[] => {
+  const seeds = new Set(results.map((result) => result.seed));
+  for (const { sequence } of projectConfigs.values()) {
+    if (sequence?.shuffle) seeds.add(sequence.seed);
+  }
+  return [...seeds].filter((seed) => seed !== undefined);
+};
+
 export const printSummaryLog = ({
   results,
   snapshotSummary,
@@ -158,6 +174,7 @@ export const printSummaryLog = ({
   showPrebundleTime = false,
   summary,
   rootPath,
+  projectConfigs,
 }: {
   results: TestFileResult[];
   snapshotSummary: SnapshotSummary;
@@ -166,11 +183,13 @@ export const printSummaryLog = ({
   showPrebundleTime?: boolean;
   summary: { tests: TestFileSummary };
   rootPath: string;
+  projectConfigs: Map<string, NormalizedProjectConfig>;
 }): void => {
+  const seeds = getShuffleSeeds(results, projectConfigs);
   logger.log('');
   if (interruptedBy) {
     logger.log(color.yellow(formatInterruptedRun(interruptedBy)));
-    if (!results.length && !summary.tests.total) return;
+    if (!results.length && !summary.tests.total && !seeds.length) return;
     logger.log('');
     logger.log(' Partial results');
   }
@@ -184,6 +203,9 @@ export const printSummaryLog = ({
     logger.log(
       `${summaryLabel('Tests')} ${formatStatusCounts(summary.tests, 'ansi')}`,
     );
+  }
+  if (seeds.length) {
+    logger.log(`${summaryLabel('Seed')} ${seeds.join(', ')}`);
   }
 
   if (interruptedBy) {

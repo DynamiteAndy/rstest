@@ -69,6 +69,7 @@ describe('valueTakingOptions (derived from option definitions)', () => {
         '--retry',
         '--repeats',
         '--root',
+        '--sequence.seed',
         '--shard',
         '--silent',
         '--source.tsconfigPath',
@@ -105,6 +106,7 @@ describe('requiredDotOptions (derived from option definitions)', () => {
         '--pool.memoryLimit',
         '--pool.maxWorkers',
         '--pool.type',
+        '--sequence.seed',
         '--source.tsconfigPath',
       ].sort(),
     );
@@ -625,6 +627,8 @@ describe('CLI help output', () => {
     expect(help).not.toContain('--source.*');
     expect(help).not.toContain('--dev.*');
     expect(help).not.toContain('--output.*');
+    expect(help).toContain('--sequence.shuffle');
+    expect(help).not.toContain('--sequence.*');
   });
 
   it('rejects unknown source, dev, and output nested options', () => {
@@ -678,6 +682,25 @@ describe('CLI help output', () => {
     expect(() =>
       cli.parse(['node', 'rstest', 'run', '--output'], { run: false }),
     ).toThrow('Unknown option `--output`');
+  });
+
+  it('accepts only the sequence options that the CLI supports', () => {
+    const parse = (...args: string[]) =>
+      createCli().parse(['node', 'rstest', 'run', ...args], { run: false })
+        .options.sequence;
+
+    expect(parse('--sequence.shuffle', '--sequence.seed=7')).toEqual({
+      shuffle: true,
+      seed: 7,
+    });
+    expect(parse('--no-sequence.shuffle')).toEqual({ shuffle: false });
+    for (const flag of [
+      '--sequence',
+      '--sequence.unknown',
+      '--sequence.shuffle.foo',
+    ]) {
+      expect(() => parse(flag)).toThrow(`Unknown option \`${flag}\``);
+    }
   });
 
   it('accepts --coverage.* and populates nested coverage options', () => {

@@ -383,6 +383,8 @@ npx rstest run --no-color > test.log 2>&1
 | `--restoreMocks`                    | 每个测试前恢复被 spy 替换的对象方法，详见 [restoreMocks](/config/test/restore-mocks)                                                                                                  |
 | `--retry <retry>`                   | 测试失败时重试次数，详见 [retry](/config/test/retry)                                                                                                                                  |
 | `-r, --root <root>`                 | 指定项目根目录，详见 [root](/config/test/root)                                                                                                                                        |
+| `--sequence.seed <seed>`            | 随机顺序的种子，用于重现之前某次运行的顺序，详见 [sequence.seed](/config/test/sequence#sequenceseed)                                                                                  |
+| `--sequence.shuffle`                | 以随机顺序执行每个文件内的测试和套件，详见 [sequence.shuffle](/config/test/sequence#sequenceshuffle)                                                                                  |
 | `--shard <index/count>`             | 将测试拆分为多个分片运行，详见 [测试分片](#sharding-tests)                                                                                                                            |
 | `--silent [value]`                  | 隐藏被拦截的测试 console 输出，或设为 `passed-only` 仅保留失败任务的日志，详见 [silent](/config/test/silent)                                                                          |
 | `--slowTestThreshold <value>`       | 设置测试或套件被视为慢的阈值（毫秒），详见 [slowTestThreshold](/config/test/slow-test-threshold)                                                                                      |

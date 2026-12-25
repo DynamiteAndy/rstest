@@ -22,7 +22,7 @@
  *   - `## Summary` followed by a fenced `json` block.
  *   - Contains: status, optional interruptedBy, counts (testFiles, failedFiles,
  *     tests, failedTests, passedTests, skippedTests, todoTests, flakyTests),
- *     durationMs, snapshot.
+ *     durationMs, optional shuffleSeeds, snapshot.
  *
  * - Tests
  *   - Printed when `options.testLists === 'always'`, or when
@@ -95,6 +95,7 @@ import stripAnsi from 'strip-ansi';
 import type {
   MdReporterOptions,
   NormalizedConfig,
+  NormalizedProjectConfig,
   Reporter,
   RstestTestState,
   SerializedError,
@@ -111,7 +112,7 @@ import {
 } from '../utils/error';
 import { detectPackageManagerAgent } from '../utils/packageInstaller';
 import { isFlakyResult } from '../utils/testSummary';
-import { formatInterruptedRun } from './summary';
+import { formatInterruptedRun, getShuffleSeeds } from './summary';
 import {
   buildPackageManagerReproCommand,
   collectFailures,
@@ -553,6 +554,7 @@ const stringifyYamlValue = (value: unknown): string => {
 export class MdReporter implements Reporter {
   protected rootPath: string;
   protected config: NormalizedConfig;
+  private readonly projectConfigs: Map<string, NormalizedProjectConfig>;
   private readonly fileFilters: string[];
   private readonly reproFlags?: ReproFlags;
   private readonly options: ResolvedOptions;
@@ -565,6 +567,7 @@ export class MdReporter implements Reporter {
     testState,
     fileFilters,
     reproFlags,
+    projectConfigs = new Map(),
   }: {
     rootPath: string;
     config: NormalizedConfig;
@@ -572,9 +575,11 @@ export class MdReporter implements Reporter {
     testState: RstestTestState;
     fileFilters?: string[];
     reproFlags?: ReproFlags;
+    projectConfigs?: Map<string, NormalizedProjectConfig>;
   }) {
     this.rootPath = rootPath;
     this.config = config;
+    this.projectConfigs = projectConfigs;
     void testState;
     this.fileFilters = fileFilters ?? [];
     this.reproFlags = reproFlags;
@@ -884,11 +889,13 @@ export class MdReporter implements Reporter {
 
     const focusedRun = this.isFocusedRun({ testResults });
 
+    const shuffleSeeds = getShuffleSeeds(results, this.projectConfigs);
     const summaryPayload: Record<string, unknown> = {
       status,
       ...(interruptedBy && { interruptedBy }),
       counts: toReportCounts(summary),
       durationMs: toReportDuration(duration),
+      ...(shuffleSeeds.length && { shuffleSeeds }),
     };
 
     summaryPayload.snapshot = pickSnapshotSummary(snapshotSummary);
